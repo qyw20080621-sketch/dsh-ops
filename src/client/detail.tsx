@@ -26,7 +26,7 @@ export interface PluginInstaller {
   /** The host requires the options object as a second argument, even when empty. */
   installBundle(spec: string, options?: Record<string, unknown>): Promise<unknown>
   /** Optional: resolve the spec first, so the preview can name the version. */
-  inspect?(spec: string): Promise<unknown>
+  inspect?(spec: string, options?: Record<string, unknown>): Promise<unknown>
 }
 
 type CompanionStatus = { state: 'unknown' | 'absent' } | { state: 'present'; version?: string }
@@ -224,9 +224,17 @@ function RuntimeStatus({ api, t, plugins }: { api: RuntimeRemote; t: Translator;
     setInstall('planned'); setPwshPlan({})
     if (plugins?.inspect === undefined) return
     try {
-      const answer = await plugins.inspect(PWSH7) as { status?: string; version?: string; reason?: string }
+      const reply = await plugins.inspect(PWSH7, {}) as {
+        ok?: boolean; value?: unknown; error?: { message?: string; diagnostic?: string }
+      } | { status?: string; version?: string; reason?: string } | undefined
+      if (reply && typeof reply === 'object' && 'ok' in reply && reply.ok === false) {
+        setPwshPlan({ reason: reply.error?.diagnostic ?? reply.error?.message ?? t('pwsh7PlanUnknown') })
+        return
+      }
+      const answer = (reply && typeof reply === 'object' && 'ok' in reply && reply.ok === true
+        ? reply.value : reply) as { status?: string; version?: string; reason?: string; error?: string } | undefined
       setPwshPlan({ ...(typeof answer?.version === 'string' ? { version: answer.version } : {}),
-        ...(answer?.status === 'accepted' || answer?.status === undefined ? {} : { reason: answer.reason ?? answer.status }) })
+        ...(answer?.status === 'accepted' || answer?.status === undefined ? {} : { reason: answer.reason ?? answer.error ?? answer.status }) })
     } catch { setPwshPlan({ reason: t('pwsh7PlanUnknown') }) }
   }
   // The companion plugin's own state: the host's plugin list is the only source.
@@ -244,10 +252,18 @@ function RuntimeStatus({ api, t, plugins }: { api: RuntimeRemote; t: Translator;
     if (plugins === undefined) return
     setInstall('running')
     try {
-      const result = await plugins.installBundle(PWSH7, {}) as { application?: string; reason?: string; message?: string; error?: { message?: string } } | undefined
+      const reply = await plugins.installBundle(PWSH7, {}) as {
+        ok?: boolean; value?: unknown; error?: { code?: string; diagnostic?: string; message?: string }
+      } | { application?: string; reason?: string; message?: string; error?: { code?: string; diagnostic?: string; message?: string } } | undefined
+      if (reply && typeof reply === 'object' && 'ok' in reply && reply.ok === false) {
+        setInstallError(reply.error?.diagnostic ?? reply.error?.message ?? reply.error?.code ?? '')
+        setInstall('failed'); return
+      }
+      const result = (reply && typeof reply === 'object' && 'ok' in reply && reply.ok === true
+        ? reply.value : reply) as { application?: string; reason?: string; message?: string; error?: { code?: string; diagnostic?: string; message?: string } } | undefined
       if (result?.application === 'failed' || result?.application === 'cancelled') {
         // Keep the host's own words: a generic refusal hides the only actionable detail.
-        setInstallError(result.reason ?? result.error?.message ?? result.message ?? '')
+        setInstallError(result.reason ?? result.error?.diagnostic ?? result.error?.message ?? result.error?.code ?? result.message ?? '')
         setInstall('failed'); return
       }
       setCompanion({ state: 'present' }); setInstall('done')

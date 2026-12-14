@@ -81,9 +81,11 @@ dsh plugin --profile dsh-tui add dsh-ops
 请安装 registry 发行包，或已完整构建并打包的源码 tarball。直接 `git+https` 安装与未构建的
 源码检出缺少完整运行时；见[不支持通过 Git 通道安装](docs/升级与卸载.md#不支持通过-git-通道安装)。
 
+> **注意（Windows 与随包 Niubash v1.5.0）**：本本地/fork 发行包仅预置 `win32-x64` 原生运行时（不含 macOS/Linux 二进制）。另外随包 Niubash v1.5.0 的内置 `rm` 仿真存在上游缺陷（`unixwin/niubash#1243`）：向 `rm` 传入空字符串操作数（例如 `rm -rf ""`）会被解析为当前工作目录；在 `ops_bash` 中调用 `rm` 前请确保变量非空。
+
 #### 更新方法
 
-宿主支持 DSH **0.2.2-rc.1 及之后的 0.2.2 版本**，并已适配 **0.2.3-alpha.2**（不含 alpha.1 或 0.2.3 正式版）。适配包含 Cordis 4.2 root 访问以及 PTC scoped-repl 输出语法；详见双语宿主集成说明。
+`engines.dsh` 与 DSH peer 声明 `>=0.2.2-rc.1 <0.2.3-0 || 0.2.3-alpha.2 || >=0.3.0-alpha.1 <0.4.0-0`：含 0.2.2 线、已测的 0.2.3-alpha.2，以及 0.3 线自 alpha.1 起、止于 0.4.0 之前；0.2.3 正式版、0.3.0-0 与 0.4.0-* 仍在范围外。激活阶段按整段声明的范围判定，范围外的宿主会收到一条具名诊断，而不是半加载。适配包含 Cordis 4.2 root 访问以及 PTC scoped-repl 输出语法；详见双语宿主集成说明。
 组件图标导出、profile 刷新及配置/schema 检查见
 [宿主兼容范围与展示元数据](docs/使用指南.md#宿主兼容范围与展示元数据)。
 

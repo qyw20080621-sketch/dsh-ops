@@ -32,10 +32,11 @@ export const name = 'dsh-ops'
 
 export async function apply(root: Context, rawConfig: unknown): Promise<void> {
   const config = resolveMergedConfig(rawConfig)
-  // Activation-time host support boundary (#701): an older host hears one named
-  // diagnosis here instead of loading halfway and failing with TypeError scope
-  // errors backstage and EXECUTOR_UNAVAILABLE in front. An unknown host version
-  // cannot be proven below the floor, so it loads as before.
+  // Activation-time host support boundary (#701, #1146): an unsupported host hears
+  // one named diagnosis here instead of loading halfway and failing with TypeError
+  // scope errors backstage and EXECUTOR_UNAVAILABLE in front. The whole declared
+  // engines.dsh range decides; an unknown host version cannot be proven outside it,
+  // so it loads as before.
   await assertHostFloor(root)
   const host = root
   const mount = async (module: { apply(...args: unknown[]): unknown }, state: { enabled: boolean; raw?: Record<string, unknown>; config: unknown }, slice?: Record<string, unknown>): Promise<void> => {
@@ -86,6 +87,11 @@ export async function apply(root: Context, rawConfig: unknown): Promise<void> {
     }
     await mount(downloadGuardModule, config['download-guard'], { downloadGuard: config['download-guard'].config })
     await mount(panelModule, config.panel)
+    if (config.tui.enabled) {
+      let hasTuiPanels = false
+      try { hasTuiPanels = root.get('tuiPanels' as never) !== undefined } catch { hasTuiPanels = false }
+      if (!hasTuiPanels) root.logger?.info?.('dsh-ops: TUI integration is enabled, waiting for host tuiPanels (unavailable on DSH 0.3+); tools are unaffected.')
+    }
     await mount(tuiModule, config.tui)
   } finally { endMergedRow() }
 }

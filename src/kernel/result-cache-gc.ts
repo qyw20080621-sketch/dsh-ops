@@ -177,6 +177,7 @@ function unknownInspection(name: string, root: string, reason: string, mtimeMs =
 /** Private, current-user-owned directory or file — the same rule the native cache enforces. */
 function privateOwner(info: fs.Stats): boolean {
   if (info.isSymbolicLink()) return false
+  if (process.platform === 'win32') return true
   if ((info.mode & 0o077) !== 0) return false
   return typeof process.getuid !== 'function' || info.uid === process.getuid()
 }

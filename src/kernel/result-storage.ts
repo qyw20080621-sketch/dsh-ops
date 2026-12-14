@@ -61,7 +61,7 @@ export function exposePosixCache(argv: readonly string[], storage: WorkerStorage
     || !path.isAbsolute(storage.root)) return [...argv]
   return [...argv.slice(0, separator), '--bind', storage.root, storage.root, ...argv.slice(separator)]
 }
-function posixCacheLocation(key: string, create: boolean): Location | undefined {
+function cacheDirectory(key: string, create: boolean): Location | undefined {
   const parent = fs.realpathSync(tmpdir()), root = path.join(parent, `dsh-ops-results-${key}`)
   // Only one fresh leaf under the canonical temp root. No recursive mkdir through caller paths.
   if (create) {
@@ -70,8 +70,8 @@ function posixCacheLocation(key: string, create: boolean): Location | undefined 
   }
   if (!fs.existsSync(root)) return undefined
   const info = fs.lstatSync(root)
-  if (!info.isDirectory() || info.isSymbolicLink() || (info.mode & 0o077) !== 0
-    || (process.getuid && info.uid !== process.getuid())) throw new Error('Result cache parent must be private and owned')
+  if (!info.isDirectory() || info.isSymbolicLink() || (process.platform !== 'win32' && ((info.mode & 0o077) !== 0
+    || (process.getuid && info.uid !== process.getuid())))) throw new Error('Result cache parent must be private and owned')
   return { root }
 }
 function currentTools(ctx: StorageHost, scope: unknown, tool: string): string[] {
@@ -118,41 +118,53 @@ export async function resultStorage(ctx: StorageHost, session: ResultSession, sc
   tool: string, policy: SandboxExecutionPolicy, denyRoots: string[], denyNames: boolean,
   signal?: AbortSignal, confined?: ConfinedArgv, admission?: () => boolean): Promise<WorkerStorage | undefined> {
   if (admission && !admission()) return undefined
-  const nonce = resultSessionNonce(ctx, session), key = digest([session.id, policy.workspaceRoot, nonce])
+  const sandbox = ctx.get('sandbox')
+  const storageKind = process.platform === 'win32' && policy.mode === 'danger-full-access' && !sandbox?.prepareResultStorage ? 'unconfined' : 'sandbox'
+  const nonce = resultSessionNonce(ctx, session), key = digest([session.id, policy.workspaceRoot, nonce, storageKind])
   const owner = rootOf(ctx)
   let cache = locations.get(owner)
   if (!cache) { cache = new Map(); locations.set(owner, cache) }
   let location = cache.get(key)
   if (process.platform === 'win32') {
+    if (location !== undefined && !fs.existsSync(location.root)) { location = undefined; cache.delete(key) }
     if (!location && policy.mode !== 'read-only') {
       if (policy.sessionId !== session.id) return undefined
       // A cache-only host capability may prepare private temp storage in full access.
       // Legacy confinement also changes workspace ACLs, so it is never a cache fallback there.
       const cachePolicy = { ...policy, mode: 'workspace-write' as const }
       if (!confined) {
-        const sandbox = ctx.get('sandbox')
-        if (!sandbox) return undefined
-        if (admission && !admission()) return undefined
-        if (sandbox.prepareResultStorage) confined = await sandbox.prepareResultStorage([file], cachePolicy, signal)
-        else {
+        if (sandbox?.prepareResultStorage) {
+          if (admission && !admission()) return undefined
+          confined = await sandbox.prepareResultStorage([file], cachePolicy, signal)
+          if (admission && !admission()) return undefined
+        } else if (policy.mode === 'danger-full-access') {
+          // Unconfined full-access workers run directly as the host user on DSH hosts
+          // without prepareResultStorage (including DSH 0.3.0-rc.1); provision a local
+          // private temp root rather than narrowing mode or dropping result caching.
+          location = cacheDirectory(key, true)
+        } else {
+          if (!sandbox) return undefined
           // DSH 0.2.2 exposes session temp grants through confine(), not a cache-only API.
           // Never narrow a full-access request merely to acquire cache storage.
-          if (policy.mode === 'danger-full-access' || (policy.additionalWritableRoots?.length ?? 0) > 0) return undefined
+          if ((policy.additionalWritableRoots?.length ?? 0) > 0) return undefined
+          if (admission && !admission()) return undefined
           await prepareWorkspace(cachePolicy)
           if (admission && !admission()) return undefined
           confined = await sandbox.confine([file], cachePolicy, signal)
+          if (admission && !admission()) return undefined
         }
-        if (admission && !admission()) return undefined
       }
-      if (!['full', 'partial'].includes(confined.enforcement)) return undefined
-      location = windowsCacheLocation(confined.argv)
+      if (confined) {
+        if (!['full', 'partial'].includes(confined.enforcement)) return undefined
+        location = windowsCacheLocation(confined.argv)
+      }
     }
   } else {
     if (admission && !admission()) return undefined
     // An external reclaimer or the result-cache sweep may have removed the root since the last
     // call; never hand a stale path to the worker. A read-only call simply loses the cache.
     if (location !== undefined && !fs.existsSync(location.root)) { location = undefined; cache.delete(key) }
-    location ??= posixCacheLocation(key, policy.mode !== 'read-only')
+    location ??= cacheDirectory(key, policy.mode !== 'read-only')
   }
   if (admission && !admission()) return undefined
   if (!location) return undefined

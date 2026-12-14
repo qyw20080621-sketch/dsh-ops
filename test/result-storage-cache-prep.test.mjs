@@ -108,7 +108,7 @@ if (process.platform === 'win32') await test('legacy host retains its normal con
     } finally { await shutdown(ctx) }
   })
 })
-if (process.platform === 'win32') await test('full-access legacy hosts never prepare workspace confinement for optional cache', async () => {
+if (process.platform === 'win32') await test('full-access hosts without prepareResultStorage use unconfined local cache without calling confine', async () => {
   await withTempDir('cache-full-access-legacy', async root => {
     fs.writeFileSync(path.join(root, 'small.txt'), 'needle\n'); fs.writeFileSync(path.join(root, 'large.txt'), 'x'.repeat(180000))
     const {ctx} = await bootHost(), session = {id:'cache-full-access-legacy',header:{cwd:root}}, agent = {session}
@@ -119,15 +119,22 @@ if (process.platform === 'win32') await test('full-access legacy hosts never pre
       sandbox.confine = async () => { sandbox.confines++; throw new Error('full-access must not request confinement') }
       const policy = {mode:'danger-full-access', workspaceRoot:root, sessionId:session.id}
       await ctx.plugin(inner => inner.provide('sandboxPolicy', {resolve:()=>policy}))
-      const call = (tool,args) => fileCall(ctx,WORKER,tool,args,{agent},undefined,{denyCredentialReads:false})
-      assert.equal((await call('inspect_local_file',{path:'small.txt'})).status,'completed')
+      await ctx.plugin(inner => { inner.inject(['tools'], scoped => {
+        scoped.tools.register(fileDefinition('inspect_local_file', async () => ({})))
+        scoped.tools.register(ptcDefinition('result', async () => ({})))
+      }) })
+      assert.equal((await fileCall(ctx,WORKER,'inspect_local_file',{path:'small.txt'},{agent},undefined,{denyCredentialReads:false})).status,'completed')
       assert.equal(sandbox.confines,0)
-      const large = await call('inspect_local_file',{path:'large.txt'})
-      assert.equal(large.complete,false); assert.equal(large.reference,undefined)
-      assert.equal(large.items[0].truncatedInLine,true)
+      const large = await fileCall(ctx,WORKER,'inspect_local_file',{path:'large.txt'},{agent},undefined,{denyCredentialReads:false})
+      assert.ok(large.reference?.refId, JSON.stringify(large))
       const put = await ptcCall(ctx,WORKER,'result',{action:'put',items:[{n:1}]},{agent},undefined,{denyCredentialReads:false})
-      assert.equal(put.error.code,'EXECUTOR_UNAVAILABLE')
+      assert.equal(put.status,'completed', JSON.stringify(put))
+      const page = await ptcCall(ctx,WORKER,'result',{action:'page',id:put.id},{agent},undefined,{denyCredentialReads:false})
+      assert.equal(page.complete,true, JSON.stringify(page))
+      assert.deepEqual(page.items,[{n:1}])
       assert.equal(sandbox.confines,0); assert.equal(sandbox.prepares,0)
+      await expireResultSession(ctx, session)
+      assert.equal(sandbox.confines,0)
     } finally { await shutdown(ctx) }
   })
 })

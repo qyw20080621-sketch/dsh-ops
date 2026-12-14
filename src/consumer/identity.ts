@@ -40,6 +40,11 @@ export function presetOf(ctx: Context, agent: Agent): string | undefined {
       if (typeof id === 'string' && id !== '') return id
     } catch { /* a collected generation is not a preset for this Agent */ }
   }
+  const sessionData = service<SessionProjections>(ctx, 'sessionData')
+  try {
+    const state = sessionData?.stateOf?.(agent.session, 'agentPreset')
+    if (typeof state === 'string' && state !== '') return state
+  } catch { /* sessionData unavailable */ }
   const projections = service<SessionProjections>(ctx, 'sessionProjections')
   try {
     const state = projections?.stateOf?.(agent.session, 'agentPreset')

@@ -7,8 +7,17 @@ this package adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+- Support unconfined Windows `danger-full-access` result storage & spill caching on DSH 0.3 hosts lacking `sandbox.prepareResultStorage`, enable Windows `result-cache-gc` directory inspection, pass both arguments to `pluginManager.inspect(spec, {})` with DSH 0.3 `error.diagnostic` unwrapping, widen `@deepseek-ai/cordis` peer range to include `4.2.0`, add `sessionData` fallback in preset identity, mention `ops_bash` explicitly in its tool description (#1157), and fix React 19 `useRef` typing.
+- 为缺少 `sandbox.prepareResultStorage` 的 DSH 0.3 宿主补全 Windows `danger-full-access` 模式下的结果缓存与 spill 支持、允许 Windows `result-cache-gc` 清理空缓存目录、补齐 `pluginManager.inspect(spec, {})` 双参及 DSH 0.3 `error.diagnostic` 提取、将 `@deepseek-ai/cordis` peer 范围扩展至包含 `4.2.0`、在预设身份回退链中兼容 `sessionData`、在 `ops_bash` 描述中显式写出自身工具名（#1157），并修正 React 19 `useRef` 类型。
+- Integrated upstream fixes: legacy `offset: 0` paging & `grep` definitions `lineNumbers` & Native-step PTC lesson guard (#1045), `ops_load_sdk` `ops_`-prefixed names and `data.bindings` (#1122), merged `tools/change` publication scan (#1104), and Windows atomic publish lock retry / `PUBLISH_LOCKED` classification (#1130).
+- 合入上游修复：`offset: 0` 续页与 `grep` definitions `lineNumbers` 及 Native 执行器教学拦截（#1045）、`ops_load_sdk` 支持 `ops_` 前缀与返回 `data.bindings`（#1122）、`tools/change` 合并扫描优化（#1104），以及 Windows 原子发布锁重试与 `PUBLISH_LOCKED` 分类（#1130）。
+
 - Respect scoped tool visibility and conditional registration on the DSH 0.3 registry (#1147).
 - 在 DSH 0.3 工具注册表上按作用域查询工具，并保留条件注册限制（#1147）。
+- Declare the DSH 0.3 line in `engines.dsh` and the DSH peer range, judge that whole range at activation instead of its first lower bound, and pin both the declaration matrix and the activation verdict against the host's own evaluator (#1146).
+- 在 `engines.dsh` 与 DSH peer 范围中声明 0.3 线，激活阶段改为按整段声明的范围判定（不再只看第一个下界），并把声明矩阵与激活判定同时钉到宿主自身的评估器上（#1146）。
+- Read the DSH 0.3 model-step evidence from `AssembleContext.toolStep` (falling back to the legacy `toolSet`) and the enclosing execution from a `ToolCallParent` record's `token` (falling back to the bare token), so native replacement retirement and PTC result admission keep working after the executor packages are retired (#1146).
+- 从 `AssembleContext.toolStep` 读取 DSH 0.3 的模型步证据（回退到旧版 `toolSet`），并从 `ToolCallParent` 记录的 `token` 读取外层执行（回退到裸 token），使 executor 包退役后 native 替换段的退役与 PTC 结果准入继续生效（#1146）。
 - Preserve the written file's own `LastWriteTime` on Windows: an atomic replace no longer restores the pre-edit timestamp, so equal-length edits advance mtime and Git or Python no longer reuses stale bytes (#1070, #1072).
 - 在 Windows 上保留本次写入的 `LastWriteTime`：原子替换不再回填编辑前的时间戳，等长编辑也会推进 mtime，Git 与 Python 不再复用旧字节（#1070、#1072）。
 - Refresh the ops-ptc preset from DSH 0.3.0-alpha.1 to drop the retired office row (#1149).
@@ -426,6 +435,11 @@ this package adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
 
 ## [Unreleased]
 
+- Support unconfined Windows `danger-full-access` result storage & spill caching on DSH 0.3 hosts lacking `sandbox.prepareResultStorage`, enable Windows `result-cache-gc` directory inspection, pass both arguments to `pluginManager.inspect(spec, {})` with DSH 0.3 `error.diagnostic` unwrapping, widen `@deepseek-ai/cordis` peer range to include `4.2.0`, add `sessionData` fallback in preset identity, mention `ops_bash` explicitly in its tool description (#1157), and fix React 19 `useRef` typing.
+- 为缺少 `sandbox.prepareResultStorage` 的 DSH 0.3 宿主补全 Windows `danger-full-access` 模式下的结果缓存与 spill 支持、允许 Windows `result-cache-gc` 清理空缓存目录、补齐 `pluginManager.inspect(spec, {})` 双参及 DSH 0.3 `error.diagnostic` 提取、将 `@deepseek-ai/cordis` peer 范围扩展至包含 `4.2.0`、在预设身份回退链中兼容 `sessionData`、在 `ops_bash` 描述中显式写出自身工具名（#1157），并修正 React 19 `useRef` 类型。
+- Integrated upstream fixes: legacy `offset: 0` paging & `grep` definitions `lineNumbers` & Native-step PTC lesson guard (#1045), `ops_load_sdk` `ops_`-prefixed names and `data.bindings` (#1122), merged `tools/change` publication scan (#1104), and Windows atomic publish lock retry / `PUBLISH_LOCKED` classification (#1130).
+- 合入上游修复：`offset: 0` 续页与 `grep` definitions `lineNumbers` 及 Native 执行器教学拦截（#1045）、`ops_load_sdk` 支持 `ops_` 前缀与返回 `data.bindings`（#1122）、`tools/change` 合并扫描优化（#1104），以及 Windows 原子发布锁重试与 `PUBLISH_LOCKED` 分类（#1130）。
+
 - Run `prepack` through `bin/prepack.mjs`: a checkout still builds and checks the payload, while packing an installed package without the repository `scripts/` directory no longer fails with `MODULE_NOT_FOUND`.
 - `prepack` 改由 `bin/prepack.mjs` 执行：仓库检出仍会构建并校验载荷，而从已安装包（没有仓库 `scripts/`）重新打包不再以 `MODULE_NOT_FOUND` 失败。
 
@@ -777,6 +791,11 @@ this package adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.htm
   refused for manual review instead of being rewritten.
 
 ## [Unreleased]
+
+- Support unconfined Windows `danger-full-access` result storage & spill caching on DSH 0.3 hosts lacking `sandbox.prepareResultStorage`, enable Windows `result-cache-gc` directory inspection, pass both arguments to `pluginManager.inspect(spec, {})` with DSH 0.3 `error.diagnostic` unwrapping, widen `@deepseek-ai/cordis` peer range to include `4.2.0`, add `sessionData` fallback in preset identity, mention `ops_bash` explicitly in its tool description (#1157), and fix React 19 `useRef` typing.
+- 为缺少 `sandbox.prepareResultStorage` 的 DSH 0.3 宿主补全 Windows `danger-full-access` 模式下的结果缓存与 spill 支持、允许 Windows `result-cache-gc` 清理空缓存目录、补齐 `pluginManager.inspect(spec, {})` 双参及 DSH 0.3 `error.diagnostic` 提取、将 `@deepseek-ai/cordis` peer 范围扩展至包含 `4.2.0`、在预设身份回退链中兼容 `sessionData`、在 `ops_bash` 描述中显式写出自身工具名（#1157），并修正 React 19 `useRef` 类型。
+- Integrated upstream fixes: legacy `offset: 0` paging & `grep` definitions `lineNumbers` & Native-step PTC lesson guard (#1045), `ops_load_sdk` `ops_`-prefixed names and `data.bindings` (#1122), merged `tools/change` publication scan (#1104), and Windows atomic publish lock retry / `PUBLISH_LOCKED` classification (#1130).
+- 合入上游修复：`offset: 0` 续页与 `grep` definitions `lineNumbers` 及 Native 执行器教学拦截（#1045）、`ops_load_sdk` 支持 `ops_` 前缀与返回 `data.bindings`（#1122）、`tools/change` 合并扫描优化（#1104），以及 Windows 原子发布锁重试与 `PUBLISH_LOCKED` 分类（#1130）。
 
 - Unify Native/discovery/PTC file and result publication with typed Outcome values and separate compact Native rendering; preserve fresh-read evidence, CAS and authority. Result uses one put/page/release schema, rejects Native put before IO, and defaults root to live cwd in both projections. Real source/grant changes conservatively invalidate all old steps sharing that registration; resolve again, never automatically replay.
 - Native/发现/PTC 文件与 result 统一发布，执行值为类型化 Outcome，Native 文本独立紧凑渲染，保留新鲜读取证据、CAS 与权威检查。result 统一 put/page/release schema，Native put 在 IO 前拒绝，两投影 root 均默认实时 cwd；真实来源/grant 变化保守使共享注册旧步全部失效，须重新 resolve，禁止自动重放。

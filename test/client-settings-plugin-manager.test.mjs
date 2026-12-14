@@ -165,5 +165,22 @@ await test('installer detection follows the module package, including its export
   assert.equal(fixture.companion().textContent, en.pwsh7Present)
 }))
 
+await test('companion preview passes two arguments to inspect and reads DSH 0.3 diagnostic failures', async () => {
+  let inspectArgs
+  await withSettings(async fixture => {
+    await act(async () => fixture.installButton().click())
+    assert.deepEqual(inspectArgs, ['dsh-win-pwsh7', {}])
+    assert.match(fixture.container.textContent, /dsh-win-pwsh7@/)
+    const execute = [...fixture.container.querySelectorAll('button')].find(btn => btn.textContent === en.execute)
+    assert.ok(execute)
+    await act(async () => execute.click())
+    assert.match(fixture.container.textContent, /blocked by host policy/)
+  }, {
+    listPlugins: () => Promise.resolve(ok([])),
+    inspect: (...args) => { inspectArgs = args; return Promise.resolve(ok({ status: 'accepted', version: '0.2.11' })) },
+    installBundle: () => Promise.resolve(ok({ application: 'failed', error: { code: 'invalid-spec', diagnostic: 'blocked by host policy' } })),
+  })
+})
+
 dom.window.close()
 report('client-settings-plugin-manager')

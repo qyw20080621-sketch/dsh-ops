@@ -111,9 +111,11 @@ Install the published registry package or a fully built and packed source tarbal
 Direct `git+https` installation and unbuilt source checkouts lack the complete runtime; see
 [installing from Git is not a supported channel](docs/upgrading.md#installing-from-git-is-not-a-supported-channel).
 
+> **Note (Windows & bundled Niubash v1.5.0)**: This fork build ships prebuilt native runtime binaries for `win32-x64` only (no macOS/Linux worker binaries). In addition, bundled Niubash v1.5.0 has an upstream `rm` emulation bug (`unixwin/niubash#1243`) where an empty operand such as `rm -rf ""` resolves to the current working directory; ensure variables passed to `rm` in `ops_bash` are non-empty.
+
 #### Update
 
-The 0.5 series supports DSH **0.2.2-rc.1 and later 0.2.2 releases**, and is adapted to **0.2.3-alpha.2** (not alpha.1 or the eventual 0.2.3 release). This includes Cordis 4.2 root access and the PTC scoped-REPL output syntax. See
+`engines.dsh` and the DSH peer declare `>=0.2.2-rc.1 <0.2.3-0 || 0.2.3-alpha.2 || >=0.3.0-alpha.1 <0.4.0-0`: the 0.2.2 line, the tested 0.2.3-alpha.2 prerelease, and the 0.3 line from alpha.1 up to the first 0.4.0 prerelease. The 0.2.3 release, 0.3.0-0 and 0.4.0-* stay outside. Activation judges that whole range and refuses an excluded host with one named diagnosis instead of loading halfway. This includes Cordis 4.2 root access and the PTC scoped-REPL output syntax. See
 [host versions and display metadata](docs/usage.md#host-compatibility-and-display-metadata)
 for component icon exports, profile refresh and config/schema checks.
 

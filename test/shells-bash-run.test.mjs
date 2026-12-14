@@ -426,6 +426,7 @@ await test('the ops_bash argument guard and its schema cannot drift apart', asyn
 
 await test('the standalone Bash description preserves its fresh-shell and foreground-only contract without a false pwsh fallback', () => {
   const description = bashToolDescription()
+  assert.match(description, /\bops_bash\b/)
   assert.match(description, /fresh non-login shell/)
   assert.match(description, /set workdir explicitly/)
   assert.match(description, /write the script to a file first and pass script_path/)
